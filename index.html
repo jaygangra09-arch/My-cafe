@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#244b37"><title>My Cafe - Order Menu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#203328;font-family:Arial,sans-serif}
+header{background:#244b37;color:white;text-align:center;padding:24px 15px}header h1{margin:0;font-size:30px}header p{margin:7px 0 0;color:#e3ebe4}
+main{max-width:850px;margin:auto;padding:15px}h2{font-size:21px;margin:18px 0 12px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:3px 0 12px}.filters button{white-space:nowrap;border:0;border-radius:20px;padding:10px 14px;background:#e3e9e2;color:#244b37}.filters button.active{background:#244b37;color:white}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product,.cart{background:white;border-radius:14px;padding:13px;box-shadow:0 3px 12px #152a1b10}
+.pic{height:95px;background:#edf0e9;border-radius:10px;display:grid;place-items:center;font-size:46px}.product h3{font-size:16px;margin:10px 0 5px}.price{font-weight:bold;color:#244b37;margin:7px 0 10px}
+button{cursor:pointer}.add,.send{width:100%;border:0;border-radius:9px;background:#244b37;color:white;padding:11px;font-size:15px;font-weight:bold}
+.cart{margin:20px 0}.cartline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}.qty{display:flex;align-items:center;gap:8px}.qty button{border:1px solid #ccd5cd;background:white;border-radius:7px;padding:5px 10px}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid #ccd5cd;border-radius:9px;background:white;font-size:16px}.total{font-size:20px;font-weight:bold;color:#244b37;margin:15px 0}.send{background:#16834b;padding:14px}
+.note{font-size:12px;color:#66736a;line-height:1.5}footer{text-align:center;padding:18px;color:#66736a}
+@media(min-width:600px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}.pic{height:120px}}
+</style></head>
+<body>
+<header><h1>☕ MY CAFE</h1><p>Fresh Food • Fresh Mood</p></header>
+<main>
+<p class="note">મેનૂમાંથી વસ્તુ પસંદ કરો, કાર્ટમાં ઉમેરો અને WhatsApp પર ઓર્ડર મોકલો.</p>
+<h2>અમારું મેનૂ</h2><div class="filters" id="filters"></div><div class="products" id="products"></div>
+<section class="cart"><h2>🛒 તમારો ઓર્ડર (<span id="count">0</span>)</h2><div id="cartItems" class="note">હજુ કોઈ વસ્તુ પસંદ કરી નથી.</div>
+<div class="total">કુલ: ₹<span id="total">0</span></div>
+<label for="customer">તમારું નામ *</label><input id="customer" placeholder="નામ લખો">
+<label for="phone">મોબાઇલ નંબર (વૈકલ્પિક)</label><input id="phone" inputmode="tel" placeholder="તમારો નંબર">
+<label for="table">ટેબલ / ઓર્ડર પ્રકાર *</label><select id="table"><option>Table 1</option><option>Table 2</option><option>Table 3</option><option>Table 4</option><option>Takeaway</option></select>
+<label for="notes">ખાસ સૂચના (વૈકલ્પિક)</label><textarea id="notes" rows="2" placeholder="ઉદાહરણ: ઓછું તીખું"></textarea>
+<button class="send" id="sendOrder">WhatsApp પર ઓર્ડર મોકલો</button>
+<p class="note">WhatsApp ખુલ્યા પછી મેસેજ મોકલવા માટે Send દબાવો.</p></section>
+<p class="note">નોંધ: ભાવ ઉદાહરણ માટે છે. વાસ્તવિક ઓર્ડર માટે આ પેજને ઇન્ટરનેટ પર પ્રકાશિત કરીને QR બનાવવો પડશે.</p>
+</main><footer>આવવા બદલ આભાર ❤️</footer>
+<script>
+"use strict";
+const WHATSAPP_NUMBER="919909522518";
+const menu=[
+{name:"Cold Coffee",cat:"Cold Coffee",price:90,emoji:"🥤"},
+{name:"French Fries",cat:"Fast Food",price:70,emoji:"🍟"},
+{name:"Cheese Pizza",cat:"Pizza",price:180,emoji:"🍕"},
+{name:"Cheese Burger",cat:"Burger",price:120,emoji:"🍔"},
+{name:"Grilled Sandwich",cat:"Sandwich",price:80,emoji:"🥪"},
+{name:"Chocolate Milkshake",cat:"Milkshake",price:100,emoji:"🥛"}
+];
+let selectedCategory="બધા",cart={};
+const categories=["બધા",...menu.map(p=>p.cat)];
+const filters=document.getElementById("filters"),products=document.getElementById("products");
+filters.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-cat]");if(!b)return;
+ selectedCategory=b.dataset.cat;renderFilters();renderProducts();
+});
+products.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-add]");if(!b)return;
+ const p=menu[Number(b.dataset.add)];if(!p)return;
+ cart[p.name]=(cart[p.name]||0)+1;renderCart();
+});
+document.getElementById("cartItems").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-change]");if(!b)return;
+ const name=b.dataset.name,delta=Number(b.dataset.change);
+ cart[name]=(cart[name]||0)+delta;if(cart[name]<=0)delete cart[name];renderCart();
+});
+function renderFilters(){
+ filters.innerHTML="";
+ categories.forEach(c=>{const b=document.createElement("button");b.textContent=c;b.dataset.cat=c;if(c===selectedCategory)b.className="active";filters.appendChild(b)});
+}
+function renderProducts(){
+ products.innerHTML="";
+ menu.forEach((p,i)=>{if(selectedCategory!=="બધા"&&p.cat!==selectedCategory)return;
+ const card=document.createElement("article");card.className="product";
+ card.innerHTML=`<div class="pic">${p.emoji}</div><h3>${p.name}</h3><div class="price">₹${p.price}</div><button class="add" data-add="${i}">+ ઉમેરો</button>`;
+ products.appendChild(card);
+ });
+}
+function renderCart(){
+ const names=Object.keys(cart),count=names.reduce((s,n)=>s+cart[n],0);
+ const total=names.reduce((s,n)=>s+menu.find(p=>p.name===n).price*cart[n],0);
+ document.getElementById("count").textContent=count;document.getElementById("total").textContent=total;
+ const box=document.getElementById("cartItems");box.innerHTML="";
+ if(!names.length){box.textContent="હજુ કોઈ વસ્તુ પસંદ કરી નથી.";return}
+ names.forEach(n=>{const p=menu.find(x=>x.name===n),line=document.createElement("div");line.className="cartline";
+ line.innerHTML=`<span>${p.emoji} ${p.name}<br><small>₹${p.price} × ${cart[n]}</small></span>
+ <span class="qty"><button data-change="-1" data-name="${p.name}" aria-label="એક ઓછું">−</button><b>${cart[n]}</b><button data-change="1" data-name="${p.name}" aria-label="એક વધુ">+</button></span>`;
+ box.appendChild(line);
+ });
+}
+document.getElementById("sendOrder").addEventListener("click",()=>{
+ const name=document.getElementById("customer").value.trim(),names=Object.keys(cart);
+ if(!names.length){alert("પહેલાં મેનૂમાંથી વસ્તુ કાર્ટમાં ઉમેરો.");return}
+ if(!name){alert("કૃપા કરીને તમારું નામ લખો.");return}
+ const table=document.getElementById("table").value,phone=document.getElementById("phone").value.trim(),notes=document.getElementById("notes").value.trim();
+ const total=names.reduce((s,n)=>s+menu.find(p=>p.name===n).price*cart[n],0);
+ let lines=["નવો Cafe ઓર્ડર ☕","નામ: "+name];
+ if(phone)lines.push("મોબાઇલ: "+phone);
+ lines.push("ટેબલ/પ્રકાર: "+table,"","ઓર્ડર:");
+ names.forEach(n=>{const p=menu.find(x=>x.name===n);lines.push(p.name+" x "+cart[n]+" = ₹"+p.price*cart[n])});
+ lines.push("","કુલ: ₹"+total);if(notes)lines.push("સૂચના: "+notes);
+ location.href="https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n"));
+});
+renderFilters();renderProducts();renderCart();
+</script></body></html>
